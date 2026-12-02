@@ -1,0 +1,336 @@
+/* =========================================
+   PULIDO GENERAL DEL PANEL Y DE LA CUENTA DEL CLIENTE
+   Detalles que hacen que todo se sienta más profesional y consistente:
+   tarjetas de resumen, campos, botones, ventanas, barras de desplazamiento,
+   foco con teclado y animaciones suaves (se desactivan si el sistema pide menos movimiento).
+
+   Cargar AL FINAL, después de todos los demás estilos.
+   ========================================= */
+
+:root {
+    --cian: #00eaff;
+    --verde-ok: #8be28b;
+    --ambar: #ffc94d;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+::selection {
+    color: #ffffff;
+    background: rgba(0, 234, 255, 0.35);
+}
+
+/* ---------- Barras de desplazamiento ---------- */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 234, 255, 0.45) #0d1117;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0d1117;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(0, 234, 255, 0.35);
+    border: 2px solid #0d1117;
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 234, 255, 0.6);
+}
+
+/* ---------- Foco visible al usar el teclado ---------- */
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--cian);
+    outline-offset: 2px;
+}
+
+/* ---------- Botones ---------- */
+.boton-primario,
+.boton-secundario,
+.boton-peligro,
+.boton-nuevo {
+    transition: transform 0.12s ease, box-shadow 0.2s ease, background-color 0.2s ease,
+                color 0.2s ease, border-color 0.2s ease;
+}
+
+.boton-primario:hover:not(:disabled),
+.boton-nuevo:hover:not(:disabled) {
+    box-shadow: 0 0 14px rgba(0, 234, 255, 0.45);
+}
+
+.boton-primario:active:not(:disabled),
+.boton-secundario:active:not(:disabled),
+.boton-peligro:active:not(:disabled),
+.boton-nuevo:active:not(:disabled),
+.boton-icono:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.boton-primario:disabled,
+.boton-secundario:disabled,
+.boton-peligro:disabled,
+.boton-nuevo:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* ---------- Campos de búsqueda de Trazabilidad ---------- */
+.tz-busqueda input,
+.tz-busqueda select {
+    min-height: 42px;
+    padding: 10px 14px;
+    font: inherit;
+    color: #ffffff;
+    background-color: #0d1117;
+    border: 1px solid rgba(0, 234, 255, 0.4);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tz-busqueda input::placeholder {
+    color: #6b7280;
+}
+
+.tz-busqueda input:focus,
+.tz-busqueda select:focus {
+    border-color: var(--cian);
+    box-shadow: 0 0 8px rgba(0, 234, 255, 0.4);
+}
+
+/* Un campo que sigue a un texto dentro de una ventana: un poco de aire */
+.dialogo-texto + .campo-form {
+    margin-top: 12px;
+}
+
+/* Dos campos seguidos dentro del mismo bloque: un poco de aire entre ellos */
+.campo-form select + label,
+.campo-form input + label,
+.campo-form textarea + label {
+    display: block;
+    margin-top: 12px;
+}
+
+.ayuda-cita:empty {
+    display: none;
+}
+
+/* ---------- Tarjetas de resumen (Citas) ---------- */
+.kpi-tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+    margin: 0 0 18px;
+}
+
+.kpi-tarjeta {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 18px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #131c25, #0d1117);
+    border: 1px solid rgba(0, 234, 255, 0.3);
+    border-radius: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kpi-tarjeta::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 4px;
+    background: var(--cian);
+}
+
+.kpi-tarjeta:nth-child(2)::before {
+    background: var(--verde-ok);
+}
+
+.kpi-tarjeta:nth-child(3)::before {
+    background: var(--ambar);
+}
+
+.kpi-tarjeta:hover,
+.cron-tarjeta:hover,
+.vehiculo-tarjeta:hover {
+    border-color: var(--cian);
+    box-shadow: 0 0 16px rgba(0, 234, 255, 0.18);
+}
+
+.kpi-etiqueta {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #b0b0b0;
+}
+
+.kpi-valor {
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Tablas ---------- */
+.tabla td {
+    font-variant-numeric: tabular-nums;
+}
+
+.estado-tabla {
+    font-size: 0.88rem;
+    color: #9aa4ad;
+}
+
+/* Las tablas de consulta de Trazabilidad son anchas: más compactas y sin partir las fechas */
+.tz-consulta .tabla-contenedor .tabla th,
+.tz-consulta .tabla-contenedor .tabla td {
+    padding: 7px 8px;
+}
+
+.tz-consulta .tabla-contenedor .tabla td:first-child {
+    white-space: nowrap;
+}
+
+/* Deja lugar para la flecha de orden en los títulos angostos */
+.tz-consulta .tabla-contenedor .tabla th.ordenable {
+    padding-right: 22px;
+}
+
+/* Tablas anchas de Cron Job: compactas, con fechas sin partir */
+#vista-cron .tabla-contenedor .tabla th,
+#vista-cron .tabla-contenedor .tabla td {
+    padding: 8px 8px;
+}
+
+#vista-cron .tabla-contenedor .tabla th {
+    letter-spacing: 0;
+}
+
+#vista-cron .tabla-contenedor .tabla th.ordenable {
+    padding-right: 22px;
+}
+
+#vista-cron .tabla-contenedor .tabla td:first-child,
+#vista-cron #cuerpoCierres td:nth-child(2) {
+    white-space: nowrap;
+}
+
+/* El respaldo del cliente se lee mejor con un ancho cómodo */
+.traz-tarjeta {
+    max-width: 900px;
+}
+
+/* Alertas de la conciliación (lote caducado, diferencias) */
+.etiqueta-servicio.alerta {
+    color: #ff8a8a;
+    background-color: rgba(255, 138, 138, 0.12);
+    border-color: #ff8a8a;
+}
+
+.etiqueta-servicio.aviso {
+    color: #ffc94d;
+    background-color: rgba(255, 201, 77, 0.12);
+    border-color: #ffc94d;
+}
+
+/* Etiquetas de estado con un fondo tenue */
+.etiqueta-servicio.activo {
+    background-color: rgba(139, 226, 139, 0.1);
+}
+
+.etiqueta-servicio.inactivo {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* ---------- Ventanas (diálogos) ---------- */
+dialog::backdrop {
+    background: rgba(3, 6, 10, 0.72);
+    backdrop-filter: blur(3px);
+}
+
+dialog[open] {
+    animation: dialogo-entrada 0.22s ease;
+}
+
+@keyframes dialogo-entrada {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ---------- Cambio de pantalla ---------- */
+.vista.activa {
+    animation: vista-entrada 0.28s ease;
+}
+
+@keyframes vista-entrada {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 600px) {
+    .tz-busqueda input,
+    .tz-busqueda select {
+        flex: 1 1 100%;
+        font-size: 16px; /* evita el zoom automático en iPhone */
+    }
+
+    .tz-busqueda .boton-primario {
+        flex: 1 1 100%;
+    }
+
+    .kpi-tarjetas {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .kpi-valor {
+        font-size: 1.6rem;
+    }
+}
+
+/* ---------- Respeta a quien prefiere menos movimiento ---------- */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}

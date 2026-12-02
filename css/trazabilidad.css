@@ -1,0 +1,186 @@
+/* =========================================
+   TRAZABILIDAD (panel del administrador y respaldo del cliente)
+   Cargar DESPUÉS de panel.css, citas.css e historial.css
+   ========================================= */
+
+.tz-intro {
+    max-width: 820px;
+    margin: 0 0 16px;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: #b0b0b0;
+}
+
+/* ---------- Pestañas ---------- */
+.tz-pestanas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 14px;
+    border-bottom: 1px solid rgba(0, 234, 255, 0.3);
+}
+
+.tz-pestana {
+    position: relative;
+    top: 1px;
+    padding: 10px 20px;
+    font: inherit;
+    font-weight: 600;
+    color: #b0b0b0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 10px 10px 0 0;
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.tz-pestana:hover {
+    color: #ffffff;
+    background-color: rgba(0, 234, 255, 0.08);
+}
+
+.tz-pestana.activa {
+    color: #00eaff;
+    background-color: #1a1a1a;
+    border-color: rgba(0, 234, 255, 0.45);
+    border-bottom: 1px solid #1a1a1a;
+}
+
+.tz-panel {
+    display: none;
+}
+
+.tz-panel.activo {
+    display: block;
+}
+
+.tz-barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 4px 0 8px;
+}
+
+.tz-subtitulo {
+    margin: 0;
+    font-size: 1.1rem;
+    color: #ffffff;
+}
+
+/* ---------- Consultas ---------- */
+.tz-consulta {
+    margin: 0 0 22px;
+    padding: 18px 20px;
+    background-color: #161616;
+    border: 1px solid rgba(0, 234, 255, 0.3);
+    border-radius: 14px;
+}
+
+.tz-consulta-titulo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    color: #ffffff;
+}
+
+.tz-numero {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #06222a;
+    background-color: #00eaff;
+    border-radius: 50%;
+}
+
+.tz-ayuda {
+    margin: 0 0 12px;
+    font-size: 0.88rem;
+    color: #b0b0b0;
+}
+
+.tz-busqueda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.tz-busqueda input,
+.tz-busqueda select {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+/* ---------- Detalle de la bitácora ---------- */
+.tz-cambios {
+    max-height: 50vh;
+    margin: 0 0 8px;
+    padding-left: 18px;
+    overflow: auto;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    color: #e0e0e0;
+}
+
+.tz-cambios strong {
+    color: #00eaff;
+    text-transform: capitalize;
+}
+
+/* ---------- Respaldo del cliente ---------- */
+.traz-tarjeta {
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    background-color: #1a1a1a;
+    border: 1px solid rgba(0, 234, 255, 0.35);
+    border-left: 4px solid #00eaff;
+    border-radius: 14px;
+}
+
+.traz-encabezado {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin-bottom: 8px;
+}
+
+.traz-encabezado h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    color: #ffffff;
+}
+
+.traz-fecha {
+    font-size: 0.82rem;
+    color: #b0b0b0;
+}
+
+.traz-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 14px;
+}
+
+@media (max-width: 600px) {
+    .tz-pestanas {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+
+    .tz-pestana {
+        flex: none;
+    }
+}

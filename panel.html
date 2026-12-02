@@ -13,8 +13,11 @@
     <!-- Menú de celular: tarjeta que se desliza como cortina (va después de panel-extra.css) -->
     <link rel="stylesheet" href="css/panel-cortina.css">
     <link rel="stylesheet" href="css/citas.css">
+    <link rel="stylesheet" href="css/historial.css">
+    <link rel="stylesheet" href="css/trazabilidad.css">
     <!-- Tablas compactas y adaptadas a computadora y celular -->
     <link rel="stylesheet" href="css/tablas.css">
+    <link rel="stylesheet" href="css/pulido.css">
     <!-- Verificación anti-robots (Cloudflare Turnstile) -->
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -105,6 +108,38 @@
                     <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
                 </svg>
                 <span>Servicios</span>
+            </button>
+            <button type="button" class="item-menu" data-vista="empleados" id="menuEmpleados" hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="2"/>
+                    <circle cx="9" cy="11" r="2"/>
+                    <path d="M6 16c.6-1.5 1.8-2 3-2s2.4.5 3 2"/>
+                    <path d="M14 10h4M14 13h3"/>
+                </svg>
+                <span>Empleados</span>
+            </button>
+            <button type="button" class="item-menu" data-vista="historial" id="menuHistorial" hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 4h8a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>
+                    <path d="M10 9h6M10 13h6M10 17h3"/>
+                </svg>
+                <span>Historial</span>
+            </button>
+            <button type="button" class="item-menu" data-vista="cron" id="menuCron" hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 7v5l3 2"/>
+                </svg>
+                <span>Cron Job</span>
+            </button>
+            <button type="button" class="item-menu" data-vista="trazabilidad" id="menuTrazabilidad" hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="5" cy="6" r="2"/>
+                    <circle cx="19" cy="6" r="2"/>
+                    <circle cx="12" cy="18" r="2"/>
+                    <path d="M7 6h10M6.2 7.6l4.6 8.8M17.8 7.6l-4.6 8.8"/>
+                </svg>
+                <span>Trazabilidad</span>
             </button>
         </nav>
     </aside>
@@ -367,6 +402,21 @@
                 </button>
             </div>
 
+            <div class="kpi-tarjetas" aria-label="Resumen de citas">
+                <div class="kpi-tarjeta">
+                    <span class="kpi-etiqueta">Citas de hoy</span>
+                    <span class="kpi-valor" id="kpiHoy">–</span>
+                </div>
+                <div class="kpi-tarjeta">
+                    <span class="kpi-etiqueta">Próximos 14 días</span>
+                    <span class="kpi-valor" id="kpiProximas">–</span>
+                </div>
+                <div class="kpi-tarjeta">
+                    <span class="kpi-etiqueta">Por confirmar</span>
+                    <span class="kpi-valor" id="kpiPorConfirmar">–</span>
+                </div>
+            </div>
+
             <div class="barra-filtros">
                 <label for="filtroCitas">Mostrar</label>
                 <select id="filtroCitas">
@@ -431,6 +481,428 @@
                     </thead>
                     <tbody id="cuerpoServicios"></tbody>
                 </table>
+            </div>
+        </section>
+
+        <!-- VISTA: EMPLEADOS (solo administrador; no se eliminan, se dan de baja) -->
+        <section class="vista" id="vista-empleados">
+            <div class="vista-encabezado">
+                <h1 class="vista-titulo">Empleados</h1>
+                <span class="encabezado-imagen" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                        <circle cx="9" cy="11" r="2"/>
+                        <path d="M6 16c.6-1.5 1.8-2 3-2s2.4.5 3 2"/>
+                        <path d="M14 10h4M14 13h3"/>
+                    </svg>
+                </span>
+                <button type="button" class="boton-nuevo" id="botonNuevoEmpleado">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    <span>Nuevo empleado</span>
+                </button>
+            </div>
+
+            <p class="estado-tabla" id="estadoEmpleados" role="status" aria-live="polite"></p>
+            <div class="tabla-contenedor">
+                <table class="tabla">
+                    <thead>
+                        <tr>
+                            <th>Empleado</th>
+                            <th>Puesto</th>
+                            <th>Área</th>
+                            <th>Teléfono</th>
+                            <th>Correo</th>
+                            <th>Ingreso</th>
+                            <th>Acceso</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoEmpleados"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- VISTA: HISTORIAL Y CARNET (solo administrador) -->
+        <section class="vista" id="vista-historial">
+            <div class="vista-encabezado">
+                <h1 class="vista-titulo">Historial y Carnet</h1>
+                <span class="encabezado-imagen" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 4h8a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>
+                        <path d="M10 9h6M10 13h6M10 17h3"/>
+                    </svg>
+                </span>
+            </div>
+
+            <div class="barra-filtros">
+                <label for="histCliente">Cliente</label>
+                <select id="histCliente"></select>
+            </div>
+
+            <p class="estado-tabla" id="estadoHistorial" role="status" aria-live="polite"></p>
+
+            <div id="carnet" hidden>
+                <div class="carnet-tarjeta">
+                    <div class="carnet-datos">
+                        <p class="carnet-etiqueta">Carnet de servicio</p>
+                        <h2 class="carnet-nombre" id="carnetNombre"></h2>
+                        <p class="carnet-telefono" id="carnetTelefono"></p>
+                        <p class="carnet-meta"><span id="carnetServicios"></span> · <span id="carnetVehiculos"></span></p>
+                    </div>
+                    <div class="carnet-puntos">
+                        <span class="carnet-puntos-numero" id="carnetPuntos">0</span>
+                        <span class="carnet-puntos-texto">puntos</span>
+                    </div>
+                </div>
+
+                <div class="carnet-acciones">
+                    <button type="button" class="boton-primario" id="botonNuevoRegistro">Registrar servicio</button>
+                    <button type="button" class="boton-secundario" id="botonCanje">Canjear puntos</button>
+                    <button type="button" class="boton-secundario" id="botonNuevoVehiculo">Agregar vehículo</button>
+                </div>
+
+                <h2 class="citas-subtitulo">Vehículos</h2>
+                <div class="vehiculos-lista" id="listaVehiculos"></div>
+
+                <h2 class="citas-subtitulo">Historial de servicios</h2>
+                <div class="tabla-contenedor">
+                    <table class="tabla">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Vehículo</th>
+                                <th>Tipo</th>
+                                <th>Servicio</th>
+                                <th>Kilometraje</th>
+                                <th>Costo</th>
+                                <th>Puntos</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoHistorial"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA: CRON JOB (solo administrador) -->
+        <section class="vista" id="vista-cron">
+            <div class="vista-encabezado">
+                <h1 class="vista-titulo">Cron Job</h1>
+                <span class="encabezado-imagen" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M12 7v5l3 2"/>
+                    </svg>
+                </span>
+            </div>
+
+            <div class="cron-botones">
+                <button type="button" class="boton-primario" id="botonEjecutarCierre">Ejecutar ahora</button>
+                <button type="button" class="boton-secundario" id="botonPausarCron" disabled>Pausar cron</button>
+            </div>
+
+            <p class="estado-tabla" id="estadoCron" role="status" aria-live="polite"></p>
+
+            <div class="cron-tarjetas">
+                <div class="cron-tarjeta">
+                    <h3>Estado</h3>
+                    <p><span class="etiqueta-servicio inactivo" id="cronEstado">Cargando...</span></p>
+                </div>
+                <div class="cron-tarjeta">
+                    <h3>Programación</h3>
+                    <p id="cronProgramacion">Diario - 7:00 pm</p>
+                </div>
+                <div class="cron-tarjeta">
+                    <h3>Última ejecución</h3>
+                    <p id="cronUltima">—</p>
+                </div>
+                <div class="cron-tarjeta">
+                    <h3>Próxima ejecución</h3>
+                    <p id="cronProxima">—</p>
+                </div>
+            </div>
+
+            <h2 class="citas-subtitulo">Qué hace el cierre diario</h2>
+            <ol class="cron-lista">
+                <li>Resume el día: citas totales, completadas, canceladas y pendientes por cerrar.</li>
+                <li>Registra en el carnet de cada cliente las citas completadas, con sus puntos.</li>
+                <li>Prepara el recordatorio de cada cita de mañana, listo para enviar por WhatsApp.</li>
+                <li>Guarda un registro de cada cierre, con su resultado.</li>
+            </ol>
+
+            <h2 class="citas-subtitulo">Recordatorios de citas</h2>
+            <p class="estado-tabla" id="estadoRecordatorios" role="status" aria-live="polite"></p>
+            <div class="tabla-contenedor">
+                <table class="tabla">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Hora</th>
+                            <th>Cliente</th>
+                            <th>Teléfono</th>
+                            <th>Mensaje</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoRecordatorios"></tbody>
+                </table>
+            </div>
+
+            <h2 class="citas-subtitulo">Registro de cierres</h2>
+            <p class="estado-tabla" id="estadoCierres" role="status" aria-live="polite"></p>
+            <div class="tabla-contenedor">
+                <table class="tabla">
+                    <thead>
+                        <tr>
+                            <th>Día</th>
+                            <th>Ejecución</th>
+                            <th>Origen</th>
+                            <th>Citas</th>
+                            <th>Completadas</th>
+                            <th>Canceladas</th>
+                            <th>Pendientes</th>
+                            <th>Carnet</th>
+                            <th>Puntos</th>
+                            <th>Recordatorios</th>
+                            <th>Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoCierres"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- VISTA: TRAZABILIDAD (solo administrador) -->
+        <section class="vista" id="vista-trazabilidad">
+            <div class="vista-encabezado">
+                <h1 class="vista-titulo">Trazabilidad</h1>
+                <span class="encabezado-imagen" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="5" cy="6" r="2"/>
+                        <circle cx="19" cy="6" r="2"/>
+                        <circle cx="12" cy="18" r="2"/>
+                        <path d="M7 6h10M6.2 7.6l4.6 8.8M17.8 7.6l-4.6 8.8"/>
+                    </svg>
+                </span>
+            </div>
+
+            <p class="tz-intro">Rastrea cada producto o insumo desde que llega con el proveedor hasta que se usa con un cliente, siempre con el empleado responsable. Nada se elimina: toda corrección o anulación deja su motivo en la bitácora.</p>
+
+            <div class="tz-pestanas" role="tablist" aria-label="Secciones de trazabilidad">
+                <button type="button" class="tz-pestana activa" role="tab" aria-selected="true" id="tzTab-consultas">Consultas</button>
+                <button type="button" class="tz-pestana" role="tab" aria-selected="false" id="tzTab-entregas">Entregas</button>
+                <button type="button" class="tz-pestana" role="tab" aria-selected="false" id="tzTab-lotes">Lotes</button>
+                <button type="button" class="tz-pestana" role="tab" aria-selected="false" id="tzTab-movimientos">Movimientos</button>
+                <button type="button" class="tz-pestana" role="tab" aria-selected="false" id="tzTab-inventario">Inventario</button>
+                <button type="button" class="tz-pestana" role="tab" aria-selected="false" id="tzTab-bitacora">Bitácora</button>
+            </div>
+
+            <p class="estado-tabla" id="estadoTrazabilidad" role="status" aria-live="polite"></p>
+
+            <!-- CONSULTAS: las dos preguntas -->
+            <div class="tz-panel activo" id="tz-consultas">
+                <article class="tz-consulta">
+                    <h2 class="tz-consulta-titulo"><span class="tz-numero">1</span> ¿Qué clientes se vieron afectados por un lote?</h2>
+                    <p class="tz-ayuda">Escribe el código del lote (o una parte), tal como viene en el empaque.</p>
+                    <form class="tz-busqueda" id="formularioAfectados">
+                        <input type="text" id="tzLoteBuscar" placeholder="Ej. L2411-A" autocomplete="off" maxlength="60" aria-label="Código del lote">
+                        <button type="submit" class="boton-primario">Buscar</button>
+                    </form>
+                    <p class="estado-tabla" id="estadoAfectados" role="status" aria-live="polite"></p>
+                    <div class="tabla-contenedor">
+                        <table class="tabla">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Cliente</th>
+                                    <th>Teléfono</th>
+                                    <th>Servicio</th>
+                                    <th>Producto</th>
+                                    <th>Lote</th>
+                                    <th>Cantidad</th>
+                                    <th>Usado por</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cuerpoAfectados"></tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <article class="tz-consulta">
+                    <h2 class="tz-consulta-titulo"><span class="tz-numero">2</span> ¿De qué proveedor y entrega salió lo que se usó con un cliente?</h2>
+                    <p class="tz-ayuda">Elige al cliente y verás cada producto usado con él, con su lote, proveedor, entrega y responsables.</p>
+                    <form class="tz-busqueda" id="formularioOrigen">
+                        <select id="tzClienteOrigen" aria-label="Cliente"></select>
+                        <button type="submit" class="boton-primario">Rastrear origen</button>
+                    </form>
+                    <p class="estado-tabla" id="estadoOrigen" role="status" aria-live="polite"></p>
+                    <div class="tabla-contenedor">
+                        <table class="tabla">
+                            <thead>
+                                <tr>
+                                    <th>Fecha de uso</th>
+                                    <th>Servicio</th>
+                                    <th>Producto</th>
+                                    <th>Lote</th>
+                                    <th>Caducidad</th>
+                                    <th>Cantidad</th>
+                                    <th>Proveedor</th>
+                                    <th>Entrega</th>
+                                    <th>Recibió</th>
+                                    <th>Usado por</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cuerpoOrigen"></tbody>
+                        </table>
+                    </div>
+                </article>
+            </div>
+
+            <!-- ENTREGAS -->
+            <div class="tz-panel" id="tz-entregas">
+                <div class="tz-barra">
+                    <h2 class="tz-subtitulo">Entregas de proveedores</h2>
+                    <button type="button" class="boton-nuevo" id="botonNuevaEntrega">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        <span>Nueva entrega</span>
+                    </button>
+                </div>
+                <p class="estado-tabla" id="estadoEntregas" role="status" aria-live="polite"></p>
+                <div class="tabla-contenedor">
+                    <table class="tabla">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Documento</th>
+                                <th>Proveedor</th>
+                                <th>Recibió</th>
+                                <th>Lotes</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoEntregas"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- LOTES -->
+            <div class="tz-panel" id="tz-lotes">
+                <div class="tz-barra">
+                    <h2 class="tz-subtitulo">Lotes</h2>
+                    <button type="button" class="boton-nuevo" id="botonNuevoLote">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        <span>Nuevo lote</span>
+                    </button>
+                </div>
+                <p class="estado-tabla" id="estadoLotes" role="status" aria-live="polite"></p>
+                <div class="tabla-contenedor">
+                    <table class="tabla">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Lote</th>
+                                <th>Caducidad</th>
+                                <th>Recibido</th>
+                                <th>Existencia</th>
+                                <th>Proveedor</th>
+                                <th>Entrega</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoLotes"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- MOVIMIENTOS -->
+            <div class="tz-panel" id="tz-movimientos">
+                <div class="tz-barra">
+                    <h2 class="tz-subtitulo">Movimientos de lotes</h2>
+                    <button type="button" class="boton-nuevo" id="botonNuevoMovimiento">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        <span>Registrar movimiento</span>
+                    </button>
+                </div>
+                <p class="estado-tabla" id="estadoMovimientos" role="status" aria-live="polite"></p>
+                <div class="tabla-contenedor">
+                    <table class="tabla">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Tipo</th>
+                                <th>Producto</th>
+                                <th>Lote</th>
+                                <th>Cantidad</th>
+                                <th>Cliente</th>
+                                <th>Servicio</th>
+                                <th>Responsable</th>
+                                <th>Motivo</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoMovimientos"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- INVENTARIO: conciliación con los lotes -->
+            <div class="tz-panel" id="tz-inventario">
+                <div class="tz-barra">
+                    <h2 class="tz-subtitulo">Inventario contra lotes</h2>
+                </div>
+                <p class="tz-ayuda">Compara el stock que llevas en Inventario con la existencia real de los lotes. Si no coinciden, revisa los movimientos o iguala el inventario a los lotes (queda en la bitácora). Las cantidades con decimales se redondean hacia abajo, porque el stock es un número entero.</p>
+                <p class="estado-tabla" id="estadoConciliacion" role="status" aria-live="polite"></p>
+                <div class="tabla-contenedor">
+                    <table class="tabla">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Código</th>
+                                <th>Stock</th>
+                                <th>En lotes</th>
+                                <th>Diferencia</th>
+                                <th>Próxima caducidad</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoConciliacion"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- BITÁCORA -->
+            <div class="tz-panel" id="tz-bitacora">
+                <div class="tz-barra">
+                    <h2 class="tz-subtitulo">Bitácora de cambios</h2>
+                </div>
+                <p class="estado-tabla" id="estadoBitacora" role="status" aria-live="polite"></p>
+                <div class="tabla-contenedor">
+                    <table class="tabla">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Tabla</th>
+                                <th>Registro</th>
+                                <th>Acción</th>
+                                <th>Motivo</th>
+                                <th>Usuario</th>
+                                <th>Detalle</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoBitacora"></tbody>
+                    </table>
+                </div>
             </div>
         </section>
 
@@ -595,6 +1067,394 @@
         </form>
     </dialog>
 
+    <!-- =========================================
+         VENTANAS: EMPLEADOS
+         ========================================= -->
+    <dialog class="dialogo" id="dialogoEmpleado" aria-labelledby="tituloEmpleado">
+        <form id="formularioEmpleado">
+            <h2 class="dialogo-titulo" id="tituloEmpleado">Nuevo empleado</h2>
+
+            <div class="formulario-campos">
+                <div class="campo-form">
+                    <label for="empNombre">Nombre(s) *</label>
+                    <input type="text" id="empNombre" maxlength="100">
+                </div>
+                <div class="campo-form">
+                    <label for="empApellidos">Apellidos</label>
+                    <input type="text" id="empApellidos" maxlength="100">
+                </div>
+                <div class="campo-form">
+                    <label for="empPuesto">Puesto *</label>
+                    <input type="text" id="empPuesto" maxlength="100" placeholder="Ej. Mecánico A">
+                </div>
+                <div class="campo-form">
+                    <label for="empArea">Área</label>
+                    <input type="text" id="empArea" maxlength="80" list="listaAreas" placeholder="Ej. Mecánica">
+                    <datalist id="listaAreas"></datalist>
+                </div>
+                <div class="campo-form">
+                    <label for="empTelefono">Teléfono</label>
+                    <input type="tel" id="empTelefono" maxlength="20">
+                </div>
+                <div class="campo-form">
+                    <label for="empCorreo">Correo</label>
+                    <input type="email" id="empCorreo" maxlength="254">
+                </div>
+                <div class="campo-form">
+                    <label for="empIngreso">Fecha de ingreso</label>
+                    <input type="date" id="empIngreso">
+                </div>
+                <div class="campo-form">
+                    <label for="empCuenta">Acceso al sistema</label>
+                    <input type="text" id="empCuenta" readonly tabindex="-1">
+                </div>
+                <div class="campo-form ancho-completo">
+                    <label for="empNotas">Notas</label>
+                    <textarea id="empNotas" rows="3" maxlength="500"></textarea>
+                </div>
+            </div>
+
+            <p class="dialogo-error" id="errorEmpleado" role="alert"></p>
+            <div class="dialogo-acciones">
+                <button type="button" class="boton-secundario" id="botonCancelarEmpleado">Cancelar</button>
+                <button type="submit" class="boton-primario" id="botonGuardarEmpleado">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialogo dialogo-chico" id="dialogoBajaEmpleado" aria-labelledby="tituloBajaEmpleado">
+        <form method="dialog">
+            <h2 class="dialogo-titulo" id="tituloBajaEmpleado">Dar de baja</h2>
+            <p class="dialogo-texto" id="textoBajaEmpleado"></p>
+            <div class="dialogo-acciones">
+                <button type="submit" value="no" class="boton-secundario">Cancelar</button>
+                <button type="submit" value="si" class="boton-peligro" id="botonConfirmarBaja">Confirmar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- =========================================
+         VENTANAS: HISTORIAL
+         ========================================= -->
+    <dialog class="dialogo" id="dialogoVehiculo" aria-labelledby="tituloVehiculo">
+        <form id="formularioVehiculo">
+            <h2 class="dialogo-titulo" id="tituloVehiculo">Agregar vehículo</h2>
+
+            <div class="formulario-campos">
+                <div class="campo-form">
+                    <label for="vehMarca">Marca *</label>
+                    <input type="text" id="vehMarca" maxlength="60" placeholder="Ej. Nissan">
+                </div>
+                <div class="campo-form">
+                    <label for="vehModelo">Modelo *</label>
+                    <input type="text" id="vehModelo" maxlength="60" placeholder="Ej. Versa">
+                </div>
+                <div class="campo-form">
+                    <label for="vehAnio">Año</label>
+                    <input type="number" id="vehAnio" min="1950" max="2100" step="1" placeholder="Ej. 2021">
+                </div>
+                <div class="campo-form">
+                    <label for="vehPlacas">Placas</label>
+                    <input type="text" id="vehPlacas" maxlength="15" placeholder="Ej. ABC-123-D">
+                </div>
+                <div class="campo-form ancho-completo">
+                    <label for="vehColor">Color</label>
+                    <input type="text" id="vehColor" maxlength="40" placeholder="Ej. Gris">
+                </div>
+
+                <div class="campo-form ancho-completo">
+                    <label for="vehFoto">Foto del vehículo</label>
+                    <div class="vehiculo-vista">
+                        <img id="vehVista" alt="Vista previa de la foto del vehículo" hidden>
+                        <span class="vehiculo-sin-foto" id="vehSinFoto">Sin foto</span>
+                    </div>
+                    <div class="vehiculo-foto-botones">
+                        <label class="boton-secundario boton-archivo" for="vehFoto">Elegir foto</label>
+                        <input type="file" id="vehFoto" accept="image/*" hidden>
+                        <button type="button" class="boton-secundario" id="botonQuitarFoto" hidden>Quitar foto</button>
+                    </div>
+                    <p class="ayuda-cita">JPG o PNG. La foto se reduce automáticamente para que pese poco y solo la ven el administrador y el cliente dueño del vehículo.</p>
+                </div>
+            </div>
+
+            <p class="dialogo-error" id="errorVehiculo" role="alert"></p>
+            <div class="dialogo-acciones">
+                <button type="button" class="boton-peligro espaciador" id="botonEliminarVehiculo" hidden>Borrar vehículo</button>
+                <button type="button" class="boton-secundario" id="botonCancelarVehiculo">Cancelar</button>
+                <button type="submit" class="boton-primario" id="botonGuardarVehiculo">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialogo" id="dialogoRegistro" aria-labelledby="tituloRegistro">
+        <form id="formularioRegistro">
+            <h2 class="dialogo-titulo" id="tituloRegistro">Registrar servicio</h2>
+
+            <div class="formulario-campos">
+                <div class="campo-form">
+                    <label for="regTipo">Tipo *</label>
+                    <select id="regTipo">
+                        <option value="servicio">Servicio realizado</option>
+                        <option value="canje">Canje de puntos</option>
+                    </select>
+                </div>
+                <div class="campo-form">
+                    <label for="regFecha">Fecha *</label>
+                    <input type="date" id="regFecha">
+                </div>
+
+                <div class="campo-form ancho-completo" id="bloqueVehiculoRegistro">
+                    <label for="regVehiculo">Vehículo</label>
+                    <select id="regVehiculo"></select>
+                </div>
+
+                <div class="campo-form ancho-completo">
+                    <label for="regServicio" id="etiquetaServicio">Servicio realizado *</label>
+                    <input type="text" id="regServicio" maxlength="200">
+                </div>
+
+                <div class="campo-form ancho-completo" id="bloqueServicioExtra">
+                    <div class="formulario-campos">
+                        <div class="campo-form">
+                            <label for="regKm">Kilometraje</label>
+                            <input type="number" id="regKm" min="0" step="1" placeholder="Ej. 45200">
+                        </div>
+                        <div class="campo-form">
+                            <label for="regCosto">Costo (MXN)</label>
+                            <input type="number" id="regCosto" min="0" step="0.01" placeholder="Ej. 850.00">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="campo-form ancho-completo">
+                    <label for="regPuntos">Puntos *</label>
+                    <input type="number" id="regPuntos" min="0" step="1">
+                    <p class="ayuda-cita" id="ayudaPuntos"></p>
+                </div>
+
+                <div class="campo-form ancho-completo">
+                    <label for="regNotas">Notas (el cliente las puede ver)</label>
+                    <textarea id="regNotas" rows="3" maxlength="500"></textarea>
+                </div>
+            </div>
+
+            <p class="dialogo-error" id="errorRegistro" role="alert"></p>
+            <div class="dialogo-acciones">
+                <button type="button" class="boton-secundario" id="botonCancelarRegistro">Cancelar</button>
+                <button type="submit" class="boton-primario" id="botonGuardarRegistro">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialogo dialogo-chico" id="dialogoConfirmarHistorial" aria-labelledby="tituloConfirmarHistorial">
+        <form method="dialog">
+            <h2 class="dialogo-titulo" id="tituloConfirmarHistorial">Confirmar</h2>
+            <p class="dialogo-texto" id="textoConfirmarHistorial"></p>
+            <div class="dialogo-acciones">
+                <button type="submit" value="no" class="boton-secundario">Cancelar</button>
+                <button type="submit" value="si" class="boton-peligro" id="botonConfirmarHistorial">Confirmar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- =========================================
+         VENTANA: CRON JOB
+         ========================================= -->
+    <dialog class="dialogo dialogo-chico" id="dialogoConfirmarCron" aria-labelledby="tituloConfirmarCron">
+        <form method="dialog">
+            <h2 class="dialogo-titulo" id="tituloConfirmarCron">Confirmar</h2>
+            <p class="dialogo-texto" id="textoConfirmarCron"></p>
+            <div class="dialogo-acciones">
+                <button type="submit" value="no" class="boton-secundario">Cancelar</button>
+                <button type="submit" value="si" class="boton-primario" id="botonConfirmarCron">Confirmar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- =========================================
+         VENTANAS: TRAZABILIDAD
+         ========================================= -->
+    <dialog class="dialogo" id="dialogoEntrega" aria-labelledby="tituloEntrega">
+        <form id="formularioEntrega">
+            <h2 class="dialogo-titulo" id="tituloEntrega">Nueva entrega</h2>
+
+            <div class="formulario-campos">
+                <div class="campo-form ancho-completo">
+                    <label for="entProveedor">Proveedor *</label>
+                    <select id="entProveedor"></select>
+                </div>
+                <div class="campo-form">
+                    <label for="entDocumento">Documento (factura o remisión) *</label>
+                    <input type="text" id="entDocumento" maxlength="60" placeholder="Ej. FAC-1045">
+                </div>
+                <div class="campo-form">
+                    <label for="entFecha">Fecha de recepción *</label>
+                    <input type="date" id="entFecha">
+                </div>
+                <div class="campo-form ancho-completo">
+                    <label for="entRecibio">Empleado que recibió *</label>
+                    <select id="entRecibio"></select>
+                </div>
+                <div class="campo-form ancho-completo">
+                    <label for="entNotas">Notas</label>
+                    <textarea id="entNotas" rows="2" maxlength="500"></textarea>
+                </div>
+                <div class="campo-form ancho-completo" id="bloqueMotivoEntrega" hidden>
+                    <label for="entMotivo">Motivo de la corrección *</label>
+                    <textarea id="entMotivo" rows="2" maxlength="300" placeholder="Queda en la bitácora"></textarea>
+                </div>
+            </div>
+
+            <p class="dialogo-error" id="errorEntrega" role="alert"></p>
+            <div class="dialogo-acciones">
+                <button type="button" class="boton-secundario" id="botonCancelarEntrega">Cancelar</button>
+                <button type="submit" class="boton-primario" id="botonGuardarEntrega">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialogo" id="dialogoLote" aria-labelledby="tituloLote">
+        <form id="formularioLote">
+            <h2 class="dialogo-titulo" id="tituloLote">Nuevo lote</h2>
+
+            <div class="formulario-campos">
+                <div class="campo-form ancho-completo">
+                    <label for="loteEntrega">Entrega *</label>
+                    <select id="loteEntrega"></select>
+                </div>
+                <div class="campo-form ancho-completo">
+                    <label for="loteProducto">Producto *</label>
+                    <select id="loteProducto"></select>
+                </div>
+                <div class="campo-form">
+                    <label for="loteCodigo">Código de lote *</label>
+                    <input type="text" id="loteCodigo" maxlength="60" placeholder="Como viene en el empaque">
+                </div>
+                <div class="campo-form">
+                    <label for="loteUnidad">Unidad</label>
+                    <select id="loteUnidad">
+                        <option value="pieza">Pieza</option>
+                        <option value="litro">Litro</option>
+                        <option value="kilogramo">Kilogramo</option>
+                        <option value="botella">Botella</option>
+                        <option value="caja">Caja</option>
+                        <option value="juego">Juego</option>
+                    </select>
+                </div>
+                <div class="campo-form">
+                    <label for="loteFabricacion">Fabricación</label>
+                    <input type="date" id="loteFabricacion">
+                </div>
+                <div class="campo-form">
+                    <label for="loteCaducidad">Caducidad</label>
+                    <input type="date" id="loteCaducidad">
+                </div>
+                <div class="campo-form ancho-completo">
+                    <label for="loteCantidad">Cantidad recibida *</label>
+                    <input type="number" id="loteCantidad" min="0.01" step="0.01">
+                </div>
+                <div class="campo-form ancho-completo">
+                    <label for="loteNotas">Notas</label>
+                    <textarea id="loteNotas" rows="2" maxlength="500"></textarea>
+                </div>
+                <div class="campo-form ancho-completo" id="bloqueMotivoLote" hidden>
+                    <label for="loteMotivo">Motivo de la corrección *</label>
+                    <textarea id="loteMotivo" rows="2" maxlength="300" placeholder="Queda en la bitácora"></textarea>
+                </div>
+            </div>
+
+            <p class="dialogo-error" id="errorLote" role="alert"></p>
+            <div class="dialogo-acciones">
+                <button type="button" class="boton-secundario" id="botonCancelarLote">Cancelar</button>
+                <button type="submit" class="boton-primario" id="botonGuardarLote">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialogo" id="dialogoMovimiento" aria-labelledby="tituloMovimiento">
+        <form id="formularioMovimiento">
+            <h2 class="dialogo-titulo" id="tituloMovimiento">Registrar movimiento</h2>
+
+            <div class="formulario-campos">
+                <div class="campo-form">
+                    <label for="movTipo">Tipo *</label>
+                    <select id="movTipo"></select>
+                </div>
+                <div class="campo-form">
+                    <label for="movFecha">Fecha y hora *</label>
+                    <input type="datetime-local" id="movFecha">
+                </div>
+                <div class="campo-form ancho-completo">
+                    <label for="movLote">Lote *</label>
+                    <select id="movLote"></select>
+                    <p class="ayuda-cita" id="ayudaMovimiento"></p>
+                </div>
+                <div class="campo-form ancho-completo" id="bloqueSigno" hidden>
+                    <label for="movSigno">El ajuste...</label>
+                    <select id="movSigno">
+                        <option value="suma">Suma existencia (+)</option>
+                        <option value="resta">Resta existencia (-)</option>
+                    </select>
+                </div>
+                <div class="campo-form ancho-completo">
+                    <label for="movCantidad">Cantidad *</label>
+                    <input type="number" id="movCantidad" min="0.01" step="0.01">
+                </div>
+                <div class="campo-form ancho-completo" id="bloqueClienteMov">
+                    <label for="movCliente" id="etiquetaCliente">Cliente *</label>
+                    <select id="movCliente"></select>
+                    <label for="movCita">Servicio (cita) del cliente</label>
+                    <select id="movCita"></select>
+                </div>
+                <div class="campo-form ancho-completo">
+                    <label for="movEmpleado">Empleado responsable *</label>
+                    <select id="movEmpleado"></select>
+                </div>
+                <div class="campo-form ancho-completo">
+                    <label for="movMotivo" id="etiquetaMotivoMov">Motivo *</label>
+                    <textarea id="movMotivo" rows="2" maxlength="300"></textarea>
+                </div>
+                <div class="campo-form ancho-completo" id="bloqueMotivoCambioMov" hidden>
+                    <label for="movMotivoCambio">Motivo de la corrección *</label>
+                    <textarea id="movMotivoCambio" rows="2" maxlength="300" placeholder="Queda en la bitácora"></textarea>
+                </div>
+            </div>
+
+            <p class="dialogo-error" id="errorMovimiento" role="alert"></p>
+            <div class="dialogo-acciones">
+                <button type="button" class="boton-secundario" id="botonCancelarMovimiento">Cancelar</button>
+                <button type="submit" class="boton-primario" id="botonGuardarMovimiento">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialogo dialogo-chico" id="dialogoAnular" aria-labelledby="tituloAnular">
+        <form id="formularioAnular">
+            <h2 class="dialogo-titulo" id="tituloAnular">Anular</h2>
+            <p class="dialogo-texto" id="textoAnular"></p>
+            <div class="campo-form ancho-completo">
+                <label for="anularMotivo">Motivo *</label>
+                <textarea id="anularMotivo" rows="3" maxlength="300" placeholder="Ej. Se capturó con el proveedor equivocado"></textarea>
+            </div>
+            <p class="dialogo-error" id="errorAnular" role="alert"></p>
+            <div class="dialogo-acciones">
+                <button type="button" class="boton-secundario" id="botonCancelarAnular">Cancelar</button>
+                <button type="submit" class="boton-peligro" id="botonConfirmarAnular">Anular</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="dialogo" id="dialogoBitacora" aria-labelledby="tituloBitacora">
+        <div>
+            <h2 class="dialogo-titulo" id="tituloBitacora">Detalle</h2>
+            <p class="dialogo-texto" id="motivoBitacora"></p>
+            <ul class="tz-cambios" id="listaBitacora"></ul>
+            <div class="dialogo-acciones">
+                <button type="button" class="boton-primario" id="botonCerrarBitacora">Cerrar</button>
+            </div>
+        </div>
+    </dialog>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
     <script src="js/usuarios.js"></script>
@@ -606,6 +1466,10 @@
     <script src="js/panel-menu.js"></script>
     <script src="js/panel-citas.js"></script>
     <script src="js/panel-servicios.js"></script>
+    <script src="js/panel-empleados.js"></script>
+    <script src="js/panel-historial.js"></script>
+    <script src="js/panel-cron.js"></script>
+    <script src="js/panel-trazabilidad.js"></script>
     <!-- Títulos de las tablas para la vista de tarjetas en celular (va al final) -->
     <script src="js/tablas.js"></script>
 </body>

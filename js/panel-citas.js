@@ -191,6 +191,29 @@
         return fila;
     }
 
+    // ---------- Resumen (tarjetas de arriba) ----------
+    async function cargarResumen() {
+        const hoy = hoyMX();
+        const { data, error } = await db
+            .from('citas')
+            .select('fecha_hora, estado')
+            .gte('fecha_hora', inicioDia(hoy))
+            .lt('fecha_hora', inicioDia(sumarDias(hoy, CONFIG.diasMax + 1)));
+
+        const ids = ['kpiHoy', 'kpiProximas', 'kpiPorConfirmar'];
+        if (error || !data) {
+            ids.forEach((id) => { $(id).textContent = '–'; });
+            return;
+        }
+
+        const activas = data.filter((c) => c.estado === 'programada' || c.estado === 'confirmada');
+        const deHoy = data.filter((c) => c.estado !== 'cancelada' && partesLocales(c.fecha_hora).fecha === hoy);
+
+        $('kpiHoy').textContent = String(deHoy.length);
+        $('kpiProximas').textContent = String(activas.length);
+        $('kpiPorConfirmar').textContent = String(data.filter((c) => c.estado === 'programada').length);
+    }
+
     async function cargarCitas(silencioso) {
         if (!silencioso) estado.textContent = 'Cargando citas...';
 
@@ -234,6 +257,7 @@
         estado.textContent = data.length
             ? data.length + (data.length === 1 ? ' cita' : ' citas')
             : 'No hay citas en esta lista.';
+        cargarResumen();
     }
 
     // ---------- Horas disponibles ----------

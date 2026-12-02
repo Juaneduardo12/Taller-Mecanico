@@ -88,6 +88,10 @@
     body.menu-abierto .menu-lateral .item-menu:nth-child(4) { --d: 0.54s; }
     body.menu-abierto .menu-lateral .item-menu:nth-child(5) { --d: 0.62s; }
     body.menu-abierto .menu-lateral .item-menu:nth-child(6) { --d: 0.70s; }
+    body.menu-abierto .menu-lateral .item-menu:nth-child(7) { --d: 0.78s; }
+    body.menu-abierto .menu-lateral .item-menu:nth-child(8) { --d: 0.86s; }
+    body.menu-abierto .menu-lateral .item-menu:nth-child(9) { --d: 0.94s; }
+    body.menu-abierto .menu-lateral .item-menu:nth-child(10) { --d: 1.02s; }
 
     /* ---------- Fondo oscuro detrás de la tarjeta (tocarlo cierra el menú) ---------- */
     body.menu-abierto .fondo-menu {

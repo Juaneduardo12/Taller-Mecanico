@@ -368,3 +368,146 @@
     color: #b0b0b0;
     border-color: rgba(255, 255, 255, 0.3);
 }
+
+
+/* =========================================
+   EXPORTAR, RESUMEN Y PAGINACIÓN
+   ========================================= */
+
+/* Botón "Exportar CSV": a la derecha de la barra de herramientas */
+.tabla-exportar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--cian, #00eaff);
+    background: transparent;
+    border: 1px solid rgba(0, 234, 255, 0.5);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tabla-exportar::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2300eaff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 4v11'/><path d='m7 11 5 5 5-5'/><path d='M5 20h14'/></svg>") no-repeat center / contain;
+}
+
+.tabla-exportar:hover:not(:disabled) {
+    color: #06222a;
+    background-color: var(--cian, #00eaff);
+    box-shadow: 0 0 12px rgba(0, 234, 255, 0.45);
+}
+
+.tabla-exportar:hover:not(:disabled)::before {
+    filter: brightness(0.25);
+}
+
+.tabla-exportar:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.tabla-exportar:focus-visible,
+.pag-boton:focus-visible {
+    outline: 2px solid var(--cian, #00eaff);
+    outline-offset: 2px;
+}
+
+/* Pie de la tabla */
+.tabla-pie {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin: 10px 2px 18px;
+    font-size: 0.85rem;
+    color: #b0b0b0;
+}
+
+.tabla-pie[hidden] {
+    display: none;
+}
+
+.tabla-paginacion {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tabla-paginacion[hidden] {
+    display: none;
+}
+
+.tabla-por-pagina {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 6px;
+}
+
+.tabla-por-pagina select {
+    padding: 5px 8px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    color: #ffffff;
+    background-color: #0d1117;
+    border: 1px solid rgba(0, 234, 255, 0.4);
+    border-radius: 8px;
+}
+
+.pag-boton {
+    width: 34px;
+    height: 34px;
+    font-size: 1.15rem;
+    line-height: 1;
+    color: var(--cian, #00eaff);
+    background: transparent;
+    border: 1px solid rgba(0, 234, 255, 0.45);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.pag-boton:hover:not(:disabled) {
+    color: #06222a;
+    background-color: var(--cian, #00eaff);
+}
+
+.pag-boton:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.pag-indicador {
+    min-width: 96px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: #e0e0e0;
+}
+
+@media (max-width: 767px) {
+    .tabla-exportar {
+        flex: 1 1 100%;
+        justify-content: center;
+        margin-left: 0;
+    }
+
+    .tabla-pie {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+
+    .tabla-paginacion {
+        justify-content: center;
+    }
+}

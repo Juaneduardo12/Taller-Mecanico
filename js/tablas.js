@@ -5,6 +5,8 @@
 //   - Ordenar: clic en el título de una columna (flechas ▲▼). Ordena alfabéticamente en
 //     español (ignora acentos y mayúsculas), y los números y las fechas por su valor real.
 //   - Buscar: cuadro de búsqueda arriba de cada tabla.
+//   - Paginar: 10, 25, 50 o 100 filas por página, con resumen "Mostrando 1-10 de 25".
+//   - Exportar: botón "Exportar CSV" (abre en Excel; respeta la búsqueda y el orden).
 //   - Celular: copia el título de cada columna a sus celdas (para las tarjetas)
 //     y agrega un selector "Ordenar por".
 //
@@ -34,13 +36,26 @@
         return (valor !== null ? valor : celda.textContent).trim();
     }
 
+    // Una celda de CSV entre comillas; evita que Excel ejecute fórmulas ("=", "@", "+x", "-x")
+    function celdaCsv(texto) {
+        let t = String(texto).replace(/\s+/g, ' ').trim();
+        if (/^[=@]|^[+\-](?!\d)/.test(t)) t = "'" + t;
+        return '"' + t.replace(/"/g, '""') + '"';
+    }
+
+    function nombreArchivo(titulo) {
+        const base = quitarAcentos(titulo).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '');
+        const hoy = new Date().toISOString().slice(0, 10);
+        return (base || 'tabla') + '-' + hoy + '.csv';
+    }
+
     function iniciar(tabla) {
         const cuerpo = tabla.querySelector('tbody');
         const cabecera = tabla.querySelector('thead');
         const contenedor = tabla.closest('.tabla-contenedor');
         if (!cuerpo || !cabecera || !contenedor || !contenedor.parentNode) return;
 
-        const estado = { columna: -1, direccion: 1, busqueda: '' };
+        const estado = { columna: -1, direccion: 1, busqueda: '', pagina: 1, porPagina: 10 };
         let ocupado = false; // evita que nuestros propios cambios disparen el observador
 
         // ---------- Barra de herramientas: buscador + ordenar (celular) ----------
@@ -63,7 +78,13 @@
         botonDireccion.setAttribute('aria-label', 'Cambiar el sentido del orden');
         ordenMovil.append(selector, botonDireccion);
 
-        herramientas.append(buscador, ordenMovil);
+        const botonExportar = document.createElement('button');
+        botonExportar.type = 'button';
+        botonExportar.className = 'tabla-exportar';
+        botonExportar.textContent = 'Exportar CSV';
+        botonExportar.title = 'Descarga esta tabla para abrirla en Excel';
+
+        herramientas.append(buscador, ordenMovil, botonExportar);
         contenedor.parentNode.insertBefore(herramientas, contenedor);
 
         const sinResultados = document.createElement('p');
@@ -71,6 +92,51 @@
         sinResultados.textContent = 'No hay resultados para tu búsqueda.';
         sinResultados.hidden = true;
         contenedor.parentNode.insertBefore(sinResultados, contenedor.nextSibling);
+
+        // ---------- Pie: resumen y paginación ----------
+        const pie = document.createElement('div');
+        pie.className = 'tabla-pie';
+        pie.hidden = true;
+
+        const resumen = document.createElement('span');
+        resumen.className = 'tabla-resumen';
+        resumen.setAttribute('aria-live', 'polite');
+
+        const paginacion = document.createElement('div');
+        paginacion.className = 'tabla-paginacion';
+
+        const etiquetaFilas = document.createElement('label');
+        etiquetaFilas.className = 'tabla-por-pagina';
+        etiquetaFilas.append('Filas por página');
+        const selectorFilas = document.createElement('select');
+        selectorFilas.setAttribute('aria-label', 'Filas por página');
+        [10, 25, 50, 100].forEach((n) => {
+            const o = document.createElement('option');
+            o.value = String(n);
+            o.textContent = String(n);
+            selectorFilas.appendChild(o);
+        });
+        selectorFilas.value = String(estado.porPagina);
+        etiquetaFilas.appendChild(selectorFilas);
+
+        const botonAnterior = document.createElement('button');
+        botonAnterior.type = 'button';
+        botonAnterior.className = 'pag-boton';
+        botonAnterior.textContent = '‹';
+        botonAnterior.setAttribute('aria-label', 'Página anterior');
+
+        const indicador = document.createElement('span');
+        indicador.className = 'pag-indicador';
+
+        const botonSiguiente = document.createElement('button');
+        botonSiguiente.type = 'button';
+        botonSiguiente.className = 'pag-boton';
+        botonSiguiente.textContent = '›';
+        botonSiguiente.setAttribute('aria-label', 'Página siguiente');
+
+        paginacion.append(etiquetaFilas, botonAnterior, indicador, botonSiguiente);
+        pie.append(resumen, paginacion);
+        contenedor.parentNode.insertBefore(pie, sinResultados.nextSibling);
 
         // ---------- Títulos de columna ----------
         const titulos = () => Array.from(cabecera.querySelectorAll('th'));
@@ -188,31 +254,105 @@
                 estado.direccion = 1;
             }
             aplicarOrden();
+            estado.pagina = 1;
+            aplicarVista();
             actualizarControles();
         }
 
-        // ---------- Buscar ----------
-        function aplicarBusqueda() {
+        // ---------- Buscar y paginar ----------
+        const coincide = (fila) => !estado.busqueda || quitarAcentos(fila.textContent).includes(estado.busqueda);
+        const MINIMO_PAGINA = 10;
+
+        function aplicarVista() {
             const filas = Array.from(cuerpo.rows);
-            let visibles = 0;
-            filas.forEach((fila) => {
-                const coincide = !estado.busqueda || quitarAcentos(fila.textContent).includes(estado.busqueda);
-                fila.hidden = !coincide;
-                if (coincide) visibles++;
-            });
-            sinResultados.hidden = !(filas.length > 0 && visibles === 0);
+            const coincidentes = filas.filter(coincide);
+            const total = coincidentes.length;
+            const tamano = Math.max(1, estado.porPagina);
+            const paginas = Math.max(1, Math.ceil(total / tamano));
+
+            estado.pagina = Math.min(Math.max(1, estado.pagina), paginas);
+            const desde = (estado.pagina - 1) * tamano;
+            const enPagina = new Set(coincidentes.slice(desde, desde + tamano));
+            filas.forEach((fila) => { fila.hidden = !enPagina.has(fila); });
+
+            sinResultados.hidden = !(filas.length > 0 && total === 0);
+            botonExportar.disabled = total === 0;
+
+            // Pie: resumen y controles
+            pie.hidden = total === 0;
+            if (total > 0) {
+                const filtrado = total !== filas.length ? ' (filtrado de ' + filas.length + ')' : '';
+                resumen.textContent = total <= MINIMO_PAGINA
+                    ? total + (total === 1 ? ' registro' : ' registros') + filtrado
+                    : 'Mostrando ' + (desde + 1) + '-' + (desde + enPagina.size) + ' de ' + total + filtrado;
+                paginacion.hidden = total <= MINIMO_PAGINA;
+                indicador.textContent = 'Página ' + estado.pagina + ' de ' + paginas;
+                botonAnterior.disabled = estado.pagina <= 1;
+                botonSiguiente.disabled = estado.pagina >= paginas;
+            }
         }
 
         buscador.addEventListener('input', () => {
             estado.busqueda = quitarAcentos(buscador.value.trim());
-            aplicarBusqueda();
+            estado.pagina = 1;
+            aplicarVista();
         });
+
+        botonAnterior.addEventListener('click', () => { estado.pagina -= 1; aplicarVista(); });
+        botonSiguiente.addEventListener('click', () => { estado.pagina += 1; aplicarVista(); });
+        selectorFilas.addEventListener('change', () => {
+            estado.porPagina = Number(selectorFilas.value);
+            estado.pagina = 1;
+            aplicarVista();
+        });
+
+        // ---------- Exportar a CSV (para Excel) ----------
+        function tituloDeLaTabla() {
+            let actual = contenedor;
+            while (actual && actual.parentElement) {
+                let previo = actual.previousElementSibling;
+                while (previo) {
+                    if (/^H[12]$/.test(previo.tagName)) return previo.textContent;
+                    const titulo = previo.querySelector ? previo.querySelector('h1, h2') : null;
+                    if (titulo) return titulo.textContent;
+                    previo = previo.previousElementSibling;
+                }
+                actual = actual.parentElement;
+                if (actual.classList && actual.classList.contains('vista')) break;
+            }
+            return 'tabla';
+        }
+
+        function exportarCsv() {
+            const columnas = titulos()
+                .map((th, i) => ({ th, i }))
+                .filter(({ th }) => esOrdenable(th));
+            const filas = Array.from(cuerpo.rows).filter(coincide);
+
+            const lineas = [columnas.map(({ th }) => celdaCsv(th.textContent.trim()))]
+                .concat(filas.map((fila) => columnas.map(({ i }) => celdaCsv(fila.cells[i] ? fila.cells[i].textContent.trim() : ''))))
+                .map((linea) => linea.join(','));
+
+            const blob = new Blob(['\ufeff' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            const direccion = URL.createObjectURL(blob);
+            const enlace = document.createElement('a');
+            enlace.href = direccion;
+            enlace.download = nombreArchivo(tituloDeLaTabla());
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            setTimeout(() => URL.revokeObjectURL(direccion), 1000);
+        }
+
+        botonExportar.addEventListener('click', exportarCsv);
 
         selector.addEventListener('change', () => ordenarPor(Number(selector.value)));
         botonDireccion.addEventListener('click', () => {
             if (estado.columna >= 0) {
                 estado.direccion = -estado.direccion;
                 aplicarOrden();
+                estado.pagina = 1;
+                aplicarVista();
                 actualizarControles();
             }
         });
@@ -222,7 +362,7 @@
             if (ocupado) return;
             etiquetar();
             aplicarOrden();
-            aplicarBusqueda();
+            aplicarVista();
         }
 
         const observadorCuerpo = new MutationObserver(alCambiarCuerpo);
@@ -238,11 +378,11 @@
         prepararCabecera();
         etiquetar();
         actualizarControles();
-        aplicarBusqueda();
+        aplicarVista();
     }
 
     document.querySelectorAll('.tabla').forEach(iniciar);
 
     // Se expone para poder probar la lógica de ordenamiento
-    window.OmegaTablas = { comparar, esVacio, esNumero, quitarAcentos };
+    window.OmegaTablas = { comparar, esVacio, esNumero, quitarAcentos, celdaCsv, nombreArchivo };
 })();
