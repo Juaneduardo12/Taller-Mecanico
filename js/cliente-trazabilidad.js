@@ -24,6 +24,7 @@
     const ZONA = 'America/Mexico_City';
 
     let filas = [];
+    let mensajeNormal = '';
 
     // ---------- Utilidades ----------
     function crear(etiqueta, clase, texto) {
@@ -99,18 +100,14 @@
         estado.textContent = filas.length
             ? filas.length + (filas.length === 1 ? ' producto usado en tus servicios' : ' productos usados en tus servicios')
             : 'Todavía no hay productos o insumos registrados en tus servicios.';
+        mensajeNormal = estado.textContent;
     }
 
     // ---------- PDF ----------
     const ARCOIRIS = [[255, 59, 59], [255, 159, 28], [255, 225, 77], [61, 220, 132], [0, 234, 255], [77, 124, 255], [176, 77, 255]];
 
-    function generarPdf() {
-        if (!window.jspdf || !window.jspdf.jsPDF) {
-            estado.textContent = 'No se pudo cargar el generador de PDF. Revisa tu conexión a internet.';
-            return;
-        }
-
-        const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+    // Dibuja el respaldo en el documento (el mismo para computadora, Android e iPhone)
+    function armarPdf(doc) {
         const ANCHO = 210;
         const MARGEN = 18;
         const UTIL = ANCHO - MARGEN * 2;
@@ -217,7 +214,27 @@
             doc.text('Página ' + i + ' de ' + total, ANCHO - MARGEN, 286, { align: 'right' });
         }
 
-        doc.save('respaldo-trazabilidad-omega-mechanic.pdf');
+    }
+
+    async function generarPdf() {
+        // iPhone: la pestaña donde se abrirá el PDF se reserva ahora, dentro del toque
+        const ventana = window.OmegaPdf ? OmegaPdf.reservarVentana() : null;
+        botonPdf.disabled = true;
+        estado.textContent = 'Preparando tu PDF...';
+
+        try {
+            const doc = await OmegaPdf.nuevoDoc();
+            armarPdf(doc);
+            await OmegaPdf.entregar(doc, 'respaldo-trazabilidad-omega-mechanic.pdf', { ventana: ventana, donde: estado });
+            estado.textContent = mensajeNormal;
+        } catch (e) {
+            if (window.OmegaPdf) OmegaPdf.liberarVentana(ventana);
+            estado.textContent = e && e.message === 'jspdf'
+                ? 'No se pudo cargar el generador de PDF. Revisa tu conexión a internet.'
+                : 'No se pudo generar el PDF. Inténtalo de nuevo.';
+        } finally {
+            botonPdf.disabled = filas.length === 0;
+        }
     }
 
     botonPdf.addEventListener('click', generarPdf);

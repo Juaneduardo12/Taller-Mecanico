@@ -302,6 +302,41 @@ dialog[open] {
     }
 }
 
+/* ---------- Aviso "Tu PDF está listo" (js/pdf-utils.js) ---------- */
+.pdf-resultado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin: 10px 0 16px;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, #131c25, #0d1117);
+    border: 1px solid rgba(0, 234, 255, 0.45);
+    border-left: 4px solid var(--cian);
+    border-radius: 12px;
+}
+
+.pdf-resultado-texto {
+    flex: 1 1 260px;
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: #e0e0e0;
+}
+
+.pdf-resultado-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.pdf-resultado a.boton-primario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
 /* ---------- Celular ---------- */
 @media (max-width: 600px) {
     .tz-busqueda input,
@@ -316,6 +351,11 @@ dialog[open] {
 
     .kpi-tarjetas {
         grid-template-columns: repeat(2, 1fr);
+    }
+
+    .pdf-resultado-acciones,
+    .pdf-resultado-acciones > * {
+        flex: 1 1 100%;
     }
 
     .kpi-valor {

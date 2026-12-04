@@ -1455,6 +1455,57 @@
         </div>
     </dialog>
 
+    <!-- =========================================
+         VENTANA: MODIFICAR PRODUCTO (inventario)
+         ========================================= -->
+    <dialog class="dialogo" id="dialogoEditarProducto" aria-labelledby="tituloEditarProducto">
+        <form id="formularioEditarProducto">
+            <h2 class="dialogo-titulo" id="tituloEditarProducto">Modificar producto</h2>
+
+            <div class="formulario-campos">
+                <div class="campo-form">
+                    <label for="prodCodigo">Código / SKU</label>
+                    <input type="text" id="prodCodigo" maxlength="60">
+                </div>
+                <div class="campo-form">
+                    <label for="prodNombre">Producto *</label>
+                    <input type="text" id="prodNombre" maxlength="200">
+                </div>
+                <div class="campo-form">
+                    <label for="prodCategoria">Categoría</label>
+                    <input type="text" id="prodCategoria" maxlength="80">
+                </div>
+                <div class="campo-form">
+                    <label for="prodMarca">Marca</label>
+                    <input type="text" id="prodMarca" maxlength="80">
+                </div>
+                <div class="campo-form">
+                    <label for="prodPrecio">Precio</label>
+                    <input type="number" id="prodPrecio" min="0" step="0.01">
+                </div>
+                <div class="campo-form">
+                    <label for="prodStock">Stock *</label>
+                    <input type="number" id="prodStock" min="0" step="1">
+                </div>
+                <div class="campo-form">
+                    <label for="prodStockMinimo">Stock mínimo (alerta) *</label>
+                    <input type="number" id="prodStockMinimo" min="0" step="1">
+                </div>
+                <div class="campo-form">
+                    <label for="prodProveedor">Proveedor</label>
+                    <select id="prodProveedor"></select>
+                </div>
+            </div>
+
+            <p class="ayuda-cita">El stock también se ajusta con los botones + y − de la tabla. Si cambias el nombre o el código, los lotes y movimientos de trazabilidad de este producto se conservan.</p>
+            <p class="dialogo-error" id="errorEditarProducto" role="alert"></p>
+            <div class="dialogo-acciones">
+                <button type="button" class="boton-secundario" id="botonCancelarProducto">Cancelar</button>
+                <button type="submit" class="boton-primario" id="botonGuardarProducto">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
     <script src="js/usuarios.js"></script>
@@ -1466,6 +1517,7 @@
     <script src="js/panel-menu.js"></script>
     <script src="js/panel-citas.js"></script>
     <script src="js/panel-servicios.js"></script>
+    <script src="js/panel-inventario-editar.js"></script>
     <script src="js/panel-empleados.js"></script>
     <script src="js/panel-historial.js"></script>
     <script src="js/panel-cron.js"></script>

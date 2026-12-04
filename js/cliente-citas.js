@@ -540,16 +540,15 @@
     }
 
     async function crearPDF(lista, tipo, archivo) {
-        if (!window.jspdf || !window.jspdf.jsPDF) {
-            estado.textContent = 'No se pudo cargar el generador de PDF. Revisa tu conexión e inténtalo de nuevo.';
-            return;
-        }
+        // iPhone: la pestaña donde se abrirá el PDF se reserva ahora, dentro del toque
+        const ventana = window.OmegaPdf ? OmegaPdf.reservarVentana() : null;
 
         estado.textContent = 'Preparando tu PDF...';
 
         try {
             const logo = await cargarLogo();
-            const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+            // El mismo documento A4 para computadora, Android e iPhone (js/pdf-utils.js solo lo entrega)
+            const doc = await OmegaPdf.nuevoDoc();
             doc.setLineHeightFactor(1.25);
 
             if (tipo === 'comprobante' && lista.length === 1) armarComprobante(doc, logo, lista[0]);
@@ -561,10 +560,13 @@
                 pie(doc, i, paginas);
             }
 
-            doc.save(archivo);
+            await OmegaPdf.entregar(doc, archivo, { ventana: ventana, donde: estado });
             pintar(); // vuelve a mostrar el mensaje normal de la pantalla
         } catch (e) {
-            estado.textContent = 'No se pudo generar el PDF. Inténtalo de nuevo.';
+            if (window.OmegaPdf) OmegaPdf.liberarVentana(ventana);
+            estado.textContent = e && e.message === 'jspdf'
+                ? 'No se pudo cargar el generador de PDF. Revisa tu conexión e inténtalo de nuevo.'
+                : 'No se pudo generar el PDF. Inténtalo de nuevo.';
         }
     }
 
