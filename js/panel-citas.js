@@ -65,6 +65,11 @@
     const listaServicios = $('listaServiciosCatalogo');
     const campoEstado = $('citaEstado');
     const bloqueEstado = $('campoEstadoCita');
+    const casillaPasado = $('citaYaRealizada');
+    const bloquePasado = $('bloqueYaRealizado');
+    const bloqueHora = $('bloqueHoraCita');
+    const bloqueHoraLibre = $('bloqueHoraLibre');
+    const campoHoraLibre = $('citaHoraLibre');
     const errorForm = $('errorCita');
     const botonGuardar = $('botonGuardarCita');
 
@@ -387,6 +392,27 @@
         campoFecha.max = sumarDias(hoy, CONFIG.diasMax);
     }
 
+    // Servicio que ya se realizó (solo administrador): fecha de hoy o anterior y sin reglas de horario.
+    // Se guarda como "completada"; la base de datos solo aplica las reglas de agenda a citas programadas.
+    function aplicarModoPasado() {
+        const activo = casillaPasado.checked;
+        bloqueHora.hidden = activo;
+        bloqueHoraLibre.hidden = !activo;
+
+        if (activo) {
+            campoFecha.removeAttribute('min');
+            campoFecha.max = hoyMX();
+            if (campoFecha.value > hoyMX()) campoFecha.value = hoyMX();
+            if (!campoHoraLibre.value) campoHoraLibre.value = '10:00';
+        } else {
+            limitesDeFecha(null);
+            if (campoFecha.value < hoyMX() || campoFecha.value > sumarDias(hoyMX(), CONFIG.diasMax)) campoFecha.value = primerDiaHabil();
+            actualizarHoras(null);
+        }
+    }
+
+    casillaPasado.addEventListener('change', aplicarModoPasado);
+
     async function abrirNueva() {
         modo = 'nueva';
         citaActual = null;
@@ -395,6 +421,9 @@
         $('tituloCita').textContent = 'Nueva cita';
         errorForm.textContent = '';
         bloqueEstado.hidden = true;
+        bloquePasado.hidden = perfil.rol !== 'admin';
+        bloqueHora.hidden = false;
+        bloqueHoraLibre.hidden = true;
         campoCliente.disabled = false;
 
         formulario.reset();
@@ -426,6 +455,9 @@
         $('tituloCita').textContent = 'Modificar cita';
         errorForm.textContent = '';
         bloqueEstado.hidden = false;
+        bloquePasado.hidden = true;
+        bloqueHora.hidden = false;
+        bloqueHoraLibre.hidden = true;
 
         formulario.reset();
         await llenarClientes(cita.cliente_id);
@@ -445,8 +477,8 @@
         await actualizarHoras(local.hora);
     }
 
-    campoFecha.addEventListener('change', () => actualizarHoras(campoHora.value));
-    campoDuracion.addEventListener('change', () => actualizarHoras(campoHora.value));
+    campoFecha.addEventListener('change', () => { if (!casillaPasado.checked) actualizarHoras(campoHora.value); });
+    campoDuracion.addEventListener('change', () => { if (!casillaPasado.checked) actualizarHoras(campoHora.value); });
 
     campoServicio.addEventListener('change', () => {
         if (modo !== 'nueva') return;
@@ -465,8 +497,9 @@
         evento.preventDefault();
         errorForm.textContent = '';
 
+        const retro = modo === 'nueva' && casillaPasado.checked; // servicio que ya se realizó
         const fecha = campoFecha.value;
-        const hora = campoHora.value;
+        const hora = retro ? campoHoraLibre.value : campoHora.value;
         const duracion = Number(campoDuracion.value);
         const servicio = campoServicio.value.trim();
 
@@ -475,7 +508,11 @@
             return;
         }
         if (!fecha || !hora) {
-            errorForm.textContent = 'Elige la fecha y una hora disponible.';
+            errorForm.textContent = retro ? 'Elige la fecha y la hora en que se hizo el servicio.' : 'Elige la fecha y una hora disponible.';
+            return;
+        }
+        if (retro && fecha > hoyMX()) {
+            errorForm.textContent = 'Un servicio que ya se realizó debe tener fecha de hoy o anterior.';
             return;
         }
         if (!servicio) {
@@ -487,7 +524,7 @@
         const cambioHorario = modo === 'nueva' || !original ||
             fecha !== original.fecha || hora !== original.hora || duracion !== original.duracion;
 
-        if (cambioHorario) {
+        if (cambioHorario && !retro) {
             const hoy = hoyMX();
             if (fecha < hoy) {
                 errorForm.textContent = 'La fecha no puede ser anterior a hoy.';
@@ -516,6 +553,7 @@
             let respuesta;
             if (modo === 'nueva') {
                 datos.cliente_id = Number(campoCliente.value);
+                if (retro) datos.estado = 'completada';
                 respuesta = await db.from('citas').insert(datos);
             } else {
                 datos.estado = campoEstado.value;

@@ -55,7 +55,9 @@
         const contenedor = tabla.closest('.tabla-contenedor');
         if (!cuerpo || !cabecera || !contenedor || !contenedor.parentNode) return;
 
-        const estado = { columna: -1, direccion: 1, busqueda: '', pagina: 1, porPagina: 10 };
+        // Filas por página: 10 por defecto; una tabla puede pedir otra con data-por-pagina="50" (10, 25, 50 o 100)
+        const pedida = Number(tabla.dataset.porPagina);
+        const estado = { columna: -1, direccion: 1, busqueda: '', pagina: 1, porPagina: [10, 25, 50, 100].includes(pedida) ? pedida : 10 };
         let ocupado = false; // evita que nuestros propios cambios disparen el observador
 
         // ---------- Barra de herramientas: buscador + ordenar (celular) ----------
@@ -285,7 +287,8 @@
                 resumen.textContent = total <= MINIMO_PAGINA
                     ? total + (total === 1 ? ' registro' : ' registros') + filtrado
                     : 'Mostrando ' + (desde + 1) + '-' + (desde + enPagina.size) + ' de ' + total + filtrado;
-                paginacion.hidden = total <= MINIMO_PAGINA;
+                // Una tabla con tamaño propio (data-por-pagina) que cabe en una sola página no muestra los controles
+                paginacion.hidden = total <= MINIMO_PAGINA || ([25, 50, 100].includes(pedida) && paginas === 1);
                 indicador.textContent = 'Página ' + estado.pagina + ' de ' + paginas;
                 botonAnterior.disabled = estado.pagina <= 1;
                 botonSiguiente.disabled = estado.pagina >= paginas;

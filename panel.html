@@ -699,6 +699,7 @@
                 <button type="button" class="tz-pestana" role="tab" aria-selected="false" id="tzTab-lotes">Lotes</button>
                 <button type="button" class="tz-pestana" role="tab" aria-selected="false" id="tzTab-movimientos">Movimientos</button>
                 <button type="button" class="tz-pestana" role="tab" aria-selected="false" id="tzTab-inventario">Inventario</button>
+                <button type="button" class="tz-pestana" role="tab" aria-selected="false" id="tzTab-verificacion">Verificación</button>
                 <button type="button" class="tz-pestana" role="tab" aria-selected="false" id="tzTab-bitacora">Bitácora</button>
             </div>
 
@@ -881,6 +882,50 @@
                 </div>
             </div>
 
+            <!-- VERIFICACIÓN: tu cartulina contra el sistema y los requisitos del profesor -->
+            <div class="tz-panel" id="tz-verificacion">
+                <div class="tz-barra">
+                    <h2 class="tz-subtitulo">Verificación del trabajo</h2>
+                    <button type="button" class="boton-primario" id="botonVerificar">Verificar ahora</button>
+                </div>
+                <p class="tz-ayuda">Compara lo que dice tu cartulina y tu nota de entrega con lo que hay en el sistema, y comprueba con evidencia de tu base de datos cada requisito del profesor.</p>
+                <div class="tz-siguiente" id="tzSiguientePaso" hidden></div>
+                <p class="estado-tabla" id="estadoVerificacion" role="status" aria-live="polite"></p>
+
+                <h2 class="citas-subtitulo">Tu cartulina contra el sistema</h2>
+                <p class="estado-tabla" id="estadoCartulina" role="status" aria-live="polite"></p>
+                <div class="tabla-contenedor">
+                    <table class="tabla" data-por-pagina="50">
+                        <thead>
+                            <tr>
+                                <th>Concepto</th>
+                                <th>En tu cartulina</th>
+                                <th>En el sistema</th>
+                                <th>Estado</th>
+                                <th>Qué hacer</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoCartulina"></tbody>
+                    </table>
+                </div>
+
+                <h2 class="citas-subtitulo">Requisitos del profesor (comprobados en tu base de datos)</h2>
+                <p class="estado-tabla" id="estadoRequisitos" role="status" aria-live="polite"></p>
+                <div class="tabla-contenedor">
+                    <table class="tabla" data-por-pagina="50">
+                        <thead>
+                            <tr>
+                                <th>Requisito</th>
+                                <th>Comprobación</th>
+                                <th>Resultado</th>
+                                <th>Evidencia</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpoRequisitos"></tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- BITÁCORA -->
             <div class="tz-panel" id="tz-bitacora">
                 <div class="tz-barra">
@@ -950,6 +995,14 @@
                     <select id="citaCliente"></select>
                 </div>
 
+                <div class="campo-form ancho-completo" id="bloqueYaRealizado" hidden>
+                    <label class="casilla-linea" for="citaYaRealizada">
+                        <input type="checkbox" id="citaYaRealizada">
+                        <span>Registrar un servicio que ya se realizó (fecha de hoy o anterior)</span>
+                    </label>
+                    <p class="ayuda-cita">Se guarda como <strong>completada</strong>, sin las reglas de horario ni de anticipación. Sirve para dejar en el sistema un servicio de un día anterior y ligarlo a la trazabilidad. Al siguiente cierre de las 7:00 pm se agrega al carnet del cliente.</p>
+                </div>
+
                 <div class="campo-form">
                     <label for="citaFecha">Fecha *</label>
                     <input type="date" id="citaFecha" required>
@@ -967,9 +1020,14 @@
                     </select>
                 </div>
 
-                <div class="campo-form ancho-completo">
+                <div class="campo-form ancho-completo" id="bloqueHoraCita">
                     <label for="citaHora">Hora de inicio *</label>
                     <select id="citaHora"></select>
+                </div>
+
+                <div class="campo-form ancho-completo" id="bloqueHoraLibre" hidden>
+                    <label for="citaHoraLibre">Hora en que se hizo el servicio *</label>
+                    <input type="time" id="citaHoraLibre">
                 </div>
 
                 <div class="campo-form ancho-completo">

@@ -9,6 +9,7 @@
 //   Lotes       -> CRUD de los lotes (con su existencia)
 //   Movimientos -> CRUD de entradas, usos con clientes, devoluciones, mermas y ajustes
 //   Inventario  -> compara el stock del inventario con la existencia de los lotes
+//   Verificación-> tu cartulina contra el sistema y los requisitos del profesor, con evidencia
 //   Bitácora    -> el rastro de cada alta, corrección y anulación
 //
 // Nada se elimina: "borrar" es ANULAR con motivo (la base de datos lo exige).
@@ -39,7 +40,7 @@
         ajuste: 'Ajuste'
     };
 
-    const PESTANAS = ['consultas', 'entregas', 'lotes', 'movimientos', 'inventario', 'bitacora'];
+    const PESTANAS = ['consultas', 'entregas', 'lotes', 'movimientos', 'inventario', 'verificacion', 'bitacora'];
 
     const svg = (trazos) =>
         '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
@@ -197,6 +198,7 @@
         if (nombre === 'lotes') cargarLotes();
         if (nombre === 'movimientos') cargarMovimientos();
         if (nombre === 'inventario') cargarConciliacion();
+        if (nombre === 'verificacion') cargarVerificacion();
         if (nombre === 'bitacora') cargarBitacora();
     }
 
@@ -973,7 +975,219 @@
     }
 
     // =====================================================
-    // 6) BITÁCORA
+    // 6) VERIFICACIÓN: tu cartulina contra el sistema + requisitos del profesor
+    // =====================================================
+
+    // Lo que dice tu cartulina y tu nota de entrega. Si cambias algo en tu trabajo, cámbialo aquí.
+    const CARTULINA = {
+        proveedor: 'Distribuidora MIA',
+        rfc: 'DMI180306614',
+        documento: '40231',
+        fecha: '2026-12-01',
+        codigoProducto: 'ENAC03',
+        producto: 'i-Ride Special 20W-50',
+        precio: 188,
+        empleado: 'Juan Eduardo Ocampo Castillo',
+        cliente: 'Carlos Alberto Mendoza Ríos',
+        telefono: '777 342 8910',
+        lote: '',          // el código de lote que copiaste del empaque (vacío = cualquiera)
+        cantidad: 1,
+        unidad: 'litro'
+    };
+
+    const norm = (t) => String(t === null || t === undefined ? '' : t)
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const contiene = (texto, buscado) => norm(texto).includes(norm(buscado));
+    const soloDigitos = (t) => String(t || '').replace(/\D/g, '');
+    const diaLocal = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+    const diaCorto = (f) => (f ? f.slice(8, 10) + '-' + f.slice(5, 7) + '-' + f.slice(0, 4) : '—');
+
+    async function evaluarCartulina(d) {
+        const C = CARTULINA;
+        const filas = [];
+        const punto = (concepto, esperado, sistema, estado, accion) => filas.push({ concepto, esperado, sistema, estado, accion });
+        const nombreEmp = (id) => { const e = d.empleados.find((x) => x.id === id); return e ? nombreCompleto(e) : ''; };
+
+        const prov = d.proveedores.find((p) => contiene(p.nombre, C.proveedor));
+        punto('Proveedor', C.proveedor, prov ? prov.nombre : '—', prov ? 'ok' : 'falta', 'Proveedores > Nuevo: registra a ' + C.proveedor);
+
+        const rfcOk = prov && norm(prov.rfc).replace(/ /g, '') === norm(C.rfc).replace(/ /g, '');
+        punto('RFC del proveedor', C.rfc, prov ? (prov.rfc || 'sin RFC') : '—', !prov ? 'falta' : (rfcOk ? 'ok' : 'difiere'), 'Proveedores > Modificar: pon el RFC ' + C.rfc);
+
+        const prod = d.inventario.find((i) => contiene(i.codigo, C.codigoProducto) || contiene(i.nombre, C.producto));
+        punto('Producto en inventario', C.codigoProducto + ' ' + C.producto, prod ? prod.nombre + ' (' + (prod.codigo || 'sin código') + ')' : '—', prod ? 'ok' : 'falta', 'Inventario > Nuevo: registra el aceite');
+
+        punto('Precio del producto', '$' + C.precio.toFixed(2), prod ? '$' + Number(prod.precio).toFixed(2) : '—',
+            !prod ? 'falta' : (Number(prod.precio) === C.precio ? 'ok' : 'difiere'), 'Inventario > Modificar: precio $' + C.precio);
+
+        punto('Producto ligado a su proveedor', C.proveedor, prod && prov ? (prod.proveedor_id === prov.id ? prov.nombre : 'otro proveedor') : '—',
+            !prod || !prov ? 'falta' : (prod.proveedor_id === prov.id ? 'ok' : 'difiere'), 'Inventario > Modificar: elige a ' + C.proveedor + ' como proveedor');
+
+        const ent = d.entregas.find((e) => !e.anulado && contiene(e.documento, C.documento) && (!prov || e.proveedor_id === prov.id));
+        punto('Nota de entrega', '#' + C.documento, ent ? '#' + ent.documento : '—', ent ? 'ok' : 'falta', 'Entregas > Nueva entrega: documento ' + C.documento);
+
+        punto('Fecha de la nota', diaCorto(C.fecha), ent ? diaCorto(ent.fecha_recepcion) : '—',
+            !ent ? 'falta' : (ent.fecha_recepcion === C.fecha ? 'ok' : 'difiere'), 'Entregas > Corregir: fecha ' + diaCorto(C.fecha));
+
+        const recibio = ent ? nombreEmp(ent.recibido_por) : '';
+        punto('Quién recibió', C.empleado, recibio || '—', !ent ? 'falta' : (contiene(recibio, C.empleado) ? 'ok' : 'difiere'), 'Entregas > Corregir: elige a ' + C.empleado);
+
+        const lote = d.lotes.find((l) => !l.anulado && ent && l.entrega_id === ent.id && prod && l.producto_id === prod.id);
+        const loteDifiere = lote && C.lote && norm(lote.codigo_lote) !== norm(C.lote);
+        punto('Lote del producto', C.lote || 'el que copiaste del empaque', lote ? 'Lote ' + lote.codigo_lote : '—',
+            !lote ? 'falta' : (loteDifiere ? 'difiere' : 'ok'), 'Entregas > Agregar lote: código tal como viene en el empaque');
+
+        punto('Cantidad del lote', C.cantidad + ' ' + C.unidad, lote ? formatoNumero(lote.cantidad_recibida) + ' ' + lote.unidad : '—',
+            !lote ? 'falta' : (Number(lote.cantidad_recibida) === C.cantidad && norm(lote.unidad) === norm(C.unidad) ? 'ok' : 'difiere'),
+            'Lotes > Anular y registrar de nuevo con la cantidad correcta');
+
+        const cli = d.clientes.find((c) => contiene(((c.nombre || '') + ' ' + (c.apellidos || '')), C.cliente));
+        punto('Cliente', C.cliente, cli ? nombreCompleto(cli) : '—', cli ? 'ok' : 'falta', 'Clientes > Nuevo: registra a ' + C.cliente + ' (se crea su cuenta)');
+
+        punto('Teléfono del cliente', C.telefono, cli ? (cli.telefono || 'sin teléfono') : '—',
+            !cli ? 'falta' : (soloDigitos(cli.telefono) === soloDigitos(C.telefono) ? 'ok' : 'difiere'), 'Clientes > Modificar: teléfono ' + C.telefono);
+
+        const cita = d.citas.find((c) => cli && c.cliente_id === cli.id && c.estado !== 'cancelada' && diaLocal(c.fecha_hora) === C.fecha);
+        punto('Orden de servicio', 'Servicio del ' + diaCorto(C.fecha), cita ? cita.servicio + ' (' + cita.estado + ')' : '—', cita ? 'ok' : 'falta',
+            'Citas > Nueva cita > marca "Registrar un servicio que ya se realizó" con fecha ' + diaCorto(C.fecha));
+
+        const uso = d.movimientos.find((m) => !m.anulado && m.tipo === 'uso' && lote && m.lote_id === lote.id && cli && m.cliente_id === cli.id);
+        punto('Uso del lote con el cliente', 'Consumo del producto', uso ? formatoNumero(Math.abs(uso.cantidad)) + ' ' + (lote ? lote.unidad : '') + ' el ' + diaCorto(diaLocal(uso.fecha_hora)) : '—',
+            uso ? 'ok' : 'falta', 'Movimientos > Registrar movimiento > Uso con un cliente');
+
+        punto('Quién lo aplicó', C.empleado, uso ? (uso.empleado || '—') : '—', !uso ? 'falta' : (contiene(uso.empleado, C.empleado) ? 'ok' : 'difiere'),
+            'Movimientos > Corregir: elige a ' + C.empleado + ' como responsable');
+
+        punto('Uso ligado a la orden de servicio', 'Orden del ' + diaCorto(C.fecha), uso && cita ? (uso.cita_id === cita.id ? 'ligado' : 'sin ligar') : '—',
+            !uso || !cita ? 'falta' : (uso.cita_id === cita.id ? 'ok' : 'difiere'), 'Movimientos > Corregir: elige la orden de servicio del cliente');
+
+        // Las dos preguntas con tus datos
+        let q1 = '—'; let e1 = 'falta';
+        if (lote && uso) {
+            const { data } = await db.rpc('clientes_por_lote', { p_lote: lote.codigo_lote });
+            const fila = (data || []).find((f) => !f.anulado && cli && f.cliente_id === cli.id);
+            q1 = fila ? 'Responde: ' + fila.cliente : 'No aparece el cliente';
+            e1 = fila ? 'ok' : 'difiere';
+        }
+        punto('Pregunta 1: clientes afectados por el lote', 'Aparece ' + C.cliente, q1, e1, 'Primero captura el uso del lote con el cliente');
+
+        let q2 = '—'; let e2 = 'falta';
+        if (cli && uso) {
+            const { data } = await db.rpc('origen_por_cliente', { p_cliente: cli.id });
+            const fila = (data || []).find((f) => !f.anulado && contiene(f.entrega_documento, C.documento) && contiene(f.proveedor, C.proveedor));
+            q2 = fila ? 'Responde: ' + fila.proveedor + ', entrega ' + fila.entrega_documento : 'No aparece la entrega';
+            e2 = fila ? 'ok' : 'difiere';
+        }
+        punto('Pregunta 2: proveedor y entrega del cliente', C.proveedor + ', nota ' + C.documento, q2, e2, 'Primero captura el uso del lote con el cliente');
+
+        return filas;
+    }
+
+    const ETIQUETA_CARTULINA = { ok: ['Coincide', 'activo'], falta: ['Falta', 'alerta'], difiere: ['Difiere', 'aviso'] };
+
+    function pintarCartulina(filas) {
+        $('cuerpoCartulina').replaceChildren(...filas.map((f) => {
+            const tr = document.createElement('tr');
+            tr.appendChild(celda(f.concepto));
+            tr.appendChild(celda(f.esperado, 'celda-texto'));
+            tr.appendChild(celda(f.sistema, 'celda-texto'));
+            const [texto, clase] = ETIQUETA_CARTULINA[f.estado];
+            tr.appendChild(etiqueta(texto, clase));
+            tr.appendChild(celda(f.estado === 'ok' ? '—' : f.accion, 'celda-texto'));
+            return tr;
+        }));
+
+        const ok = filas.filter((f) => f.estado === 'ok').length;
+        $('estadoCartulina').textContent = ok + ' de ' + filas.length + ' puntos de tu cartulina coinciden con el sistema';
+
+        const siguiente = filas.find((f) => f.estado !== 'ok');
+        const caja = $('tzSiguientePaso');
+        caja.hidden = false;
+        caja.replaceChildren();
+        if (siguiente) {
+            caja.appendChild(crear('strong', '', 'Siguiente paso: '));
+            caja.append(siguiente.concepto + ' - ' + siguiente.accion + '.');
+            caja.classList.remove('completo');
+        } else {
+            caja.appendChild(crear('strong', '', 'Todo coincide. '));
+            caja.append('Tu cartulina está reproducida en el sistema y las dos preguntas responden.');
+            caja.classList.add('completo');
+        }
+    }
+
+    const CLASE_REQUISITO = { OK: 'activo', PENDIENTE: 'aviso', FALLO: 'alerta' };
+
+    async function cargarRequisitos() {
+        const estado = $('estadoRequisitos');
+        estado.textContent = 'Comprobando los requisitos en tu base de datos...';
+
+        const { data, error } = await db.rpc('verificar_trazabilidad');
+        if (error) {
+            $('cuerpoRequisitos').replaceChildren();
+            estado.textContent = error.code === '42883' || error.code === 'PGRST202'
+                ? 'Falta crear la verificación. Corre sql/trazabilidad-verificacion.sql en Supabase.'
+                : textoError(error);
+            return;
+        }
+
+        $('cuerpoRequisitos').replaceChildren(...(data || []).map((r) => {
+            const tr = document.createElement('tr');
+            tr.appendChild(celda(r.requisito, 'celda-texto'));
+            tr.appendChild(celda(r.comprobacion, 'celda-texto'));
+            tr.appendChild(etiqueta(r.resultado, CLASE_REQUISITO[r.resultado] || 'inactivo'));
+            tr.appendChild(celda(r.evidencia || '—', 'celda-texto'));
+            return tr;
+        }));
+
+        const cuenta = (valor) => (data || []).filter((r) => r.resultado === valor).length;
+        estado.textContent = cuenta('OK') + ' correctas, ' + cuenta('PENDIENTE') + ' pendientes de capturar datos, ' + cuenta('FALLO') + ' con fallo';
+    }
+
+    async function cargarVerificacion() {
+        const estado = $('estadoVerificacion');
+        const boton = $('botonVerificar');
+        boton.disabled = true;
+        estado.textContent = 'Verificando...';
+
+        try {
+            const [rProv, rInv, rEnt, rLotes, rMov, rCli, rCitas, rEmp] = await Promise.all([
+                db.from('proveedores').select('id, nombre, rfc'),
+                db.from('inventario').select('id, codigo, nombre, precio, proveedor_id'),
+                db.from('entregas_proveedor').select('*'),
+                db.from('v_lotes').select('*'),
+                db.from('v_movimientos').select('*'),
+                db.from('clientes').select('id, nombre, apellidos, telefono'),
+                db.from('citas').select('id, cliente_id, fecha_hora, servicio, estado'),
+                db.from('empleados').select('id, nombre, apellidos')
+            ]);
+
+            const tablaFaltante = [rEnt, rLotes, rMov].find((r) => r.error);
+            if (tablaFaltante) {
+                $('cuerpoCartulina').replaceChildren();
+                $('tzSiguientePaso').hidden = true;
+                estado.textContent = textoError(tablaFaltante.error);
+                await cargarRequisitos();
+                return;
+            }
+
+            const filas = await evaluarCartulina({
+                proveedores: rProv.data || [], inventario: rInv.data || [], entregas: rEnt.data || [], lotes: rLotes.data || [],
+                movimientos: rMov.data || [], clientes: rCli.data || [], citas: rCitas.data || [], empleados: rEmp.data || []
+            });
+            pintarCartulina(filas);
+            await cargarRequisitos();
+            estado.textContent = 'Verificado a las ' + new Date().toLocaleTimeString('es-MX', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hour12: false }) + '.';
+        } catch (e) {
+            estado.textContent = 'No se pudo completar la verificación. Revisa tu conexión e inténtalo de nuevo.';
+        } finally {
+            boton.disabled = false;
+        }
+    }
+
+    $('botonVerificar').addEventListener('click', cargarVerificacion);
+
+    // =====================================================
+    // 7) BITÁCORA
     // =====================================================
     const NOMBRE_TABLA = {
         entregas_proveedor: 'Entrega',

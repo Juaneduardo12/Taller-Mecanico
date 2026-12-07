@@ -130,6 +130,25 @@ body {
     display: none;
 }
 
+/* ---------- Casilla con texto (formularios) ---------- */
+.casilla-linea {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.casilla-linea input[type="checkbox"] {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--cian);
+    cursor: pointer;
+}
+
 /* ---------- Tarjetas de resumen (Citas) ---------- */
 .kpi-tarjetas {
     display: grid;
